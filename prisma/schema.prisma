@@ -84,7 +84,7 @@ model Attachment {
   filename  String
   mimeType  String
   size      Int
-  data      Bytes
+  key       String
   createdAt DateTime @default(now())
 
   @@index([taskId])

@@ -1,5 +1,8 @@
+import { randomUUID } from "crypto";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { r2, R2_BUCKET } from "@/lib/r2";
 import { ok, fail } from "@/lib/apiResponse";
 import { emitTaskEvent } from "@/lib/events";
 
@@ -16,6 +19,14 @@ const ALLOWED = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+]);
+
+const INLINE_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "application/pdf",
 ]);
 
 const META = {
@@ -65,14 +76,29 @@ export async function POST(request, { params }) {
   if (file.size > MAX_SIZE) return fail("File exceeds the 5 MB limit", 400);
   if (!ALLOWED.has(file.type)) return fail("Unsupported file type", 400);
 
+  const key = `attachments/${id}/${randomUUID()}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  const inline = INLINE_TYPES.has(file.type);
+  const filename = file.name || "file";
+
+  await r2.send(
+    new PutObjectCommand({
+      Bucket: R2_BUCKET,
+      Key: key,
+      Body: buffer,
+      ContentType: file.type,
+      ContentLength: file.size,
+      ContentDisposition: `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(filename)}"`,
+    })
+  );
+
   const created = await prisma.attachment.create({
     data: {
       taskId: id,
       filename: file.name || "file",
       mimeType: file.type,
       size: file.size,
-      data: buffer,
+      key,
     },
     select: META,
   });
