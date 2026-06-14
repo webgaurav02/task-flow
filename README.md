@@ -119,7 +119,7 @@ Put the service's **Deploy Hook** URL (Render → service → Settings) into a r
 
 - **New → PostgreSQL** (free).
 - **New → Web Service → Deploy an existing image** → `ghcr.io/<owner>/<repo>:latest`.
-- Env vars: `DATABASE_URL` (the database's internal connection string), `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, `NODE_ENV=production`.
+- Env vars: `DATABASE_URL` (the database's internal connection string), `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, `NODE_ENV=production`, and the four `R2_*` values for attachments.
 - If Prisma can't reach the database, append `?sslmode=require` to `DATABASE_URL`.
 
 ## Environment variables
@@ -132,6 +132,10 @@ See `.env.example`.
 | `JWT_SECRET`     | Secret used to sign auth tokens |
 | `JWT_EXPIRES_IN` | Token lifetime (e.g. `7d`)    |
 | `NODE_ENV`       | `development` or `production` |
+| `R2_ACCOUNT_ID`        | Cloudflare R2 account id (for attachments) |
+| `R2_ACCESS_KEY_ID`     | R2 API token access key id           |
+| `R2_SECRET_ACCESS_KEY` | R2 API token secret access key       |
+| `R2_BUCKET`            | R2 bucket name                       |
 
 ## Scripts
 
@@ -204,9 +208,9 @@ src/
 - **Auth boundary.** The real authorization check happens in the API routes (every task route verifies the JWT and ownership). `middleware.js` only does a lightweight cookie check to redirect page navigation — it's a UX guard, not the security boundary.
 - **Owner vs admin.** Users can only read and modify their own tasks. The admin role can _view_ all tasks (read-only) but doesn't edit other people's tasks. Foreign tasks return `404` rather than `403` so the API doesn't reveal which ids exist.
 - **Assignees are team members, not login users.** Projects and members are a shared, seeded workspace (a `Member` is just a name + initials for the avatar). A task is still owned by the user who created it; the assignee is a label and doesn't grant access. This keeps the owner-only auth model intact while matching the design.
-- **Attachments live in Postgres.** Files are stored as bytes on the task (capped at 5 MB, limited to images / PDF / common docs) so the app stays fully self-contained — no filesystem volume or S3 bucket to configure. They're managed from a task's edit dialog, since a task has to exist first.
+- **Attachments are stored in Cloudflare R2** (S3-compatible). Uploads (capped at 5 MB, limited to images / PDF / common docs) go to a private R2 bucket; Postgres only keeps the metadata and object key. They're managed from a task's edit dialog, since a task has to exist first.
 - **Real-time uses SSE with an in-process event bus,** scoped to the task owner. This is correct for a single app instance (dev, `next start`, the Docker image); a multi-instance deployment would swap the in-memory bus for Redis pub/sub. The originating tab tags its mutations with a client id so it doesn't double-refetch on its own echo.
-- **Attachment downloads are served defensively:** non-image types come back as `application/octet-stream` with `Content-Disposition: attachment`, plus `X-Content-Type-Options: nosniff` and a sandbox CSP, so a file's declared type can never cause it to render/execute inline.
+- **Attachment downloads use short-lived presigned URLs.** The download route checks ownership, then 302-redirects to a 60-second presigned R2 URL that forces `Content-Disposition: attachment` (and `application/octet-stream`) for non-image types. Because files are served from R2's own domain rather than the app origin, an uploaded file can't run as same-origin script.
 - **Seed data uses real people.** `npm run db:seed` fetches real profiles from randomuser.me (Indian names) for the team members and demo logins, falling back to a built-in list when offline.
 - **User management is admin-only** and refuses to remove the last admin or let an admin delete their own account, so the workspace can't be locked out.
 - **Status tabs and the Status dropdown** are bound to the same filter, so they stay in sync rather than stacking into an empty result.
