@@ -82,11 +82,11 @@ export function useProjects() {
   });
 }
 
-export function useMembers() {
+export function useAssignableUsers() {
   return useQuery({
-    queryKey: ["members"],
-    queryFn: () => api.get("/members").then((r) => r.data.data),
-    staleTime: Infinity,
+    queryKey: ["assignable-users"],
+    queryFn: () => api.get("/users").then((r) => r.data.data),
+    staleTime: 60_000,
   });
 }
 

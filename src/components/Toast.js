@@ -13,7 +13,7 @@ export default function Toast({ message, onClose }) {
   if (!message) return null;
 
   return (
-    <div className="toast">
+    <div className="toast" role="status" aria-live="polite">
       <span>{message}</span>
       <button onClick={onClose} aria-label="Dismiss">
         <Ic.x />

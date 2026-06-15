@@ -12,16 +12,6 @@ import Toast from "@/components/Toast";
 import { Avatar } from "@/components/primitives";
 import { Ic } from "@/components/icons";
 
-function initialsOf(name) {
-  if (!name) return "?";
-  return name
-    .split(" ")
-    .map((s) => s[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
 export default function UsersPage() {
   const { data: me } = useUser();
   const router = useRouter();
@@ -133,7 +123,7 @@ export default function UsersPage() {
                   list.map((u) => (
                     <div key={u.id} className="trow ucols">
                       <div className="assignee">
-                        <Avatar member={{ initials: initialsOf(u.name) }} />
+                        <Avatar name={u.name} id={u.id} />
                         <span className="u-name">
                           {u.name}
                           {u.id === me?.id && <span className="u-you"> (you)</span>}

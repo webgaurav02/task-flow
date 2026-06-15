@@ -54,7 +54,8 @@ export const TAB_COUNT_KEY = {
 };
 
 export const VIEW_TITLE = {
-  all: "All Tasks",
+  all: "My Tasks",
+  assigned: "Assigned to me",
   today: "Today",
   upcoming: "Upcoming",
   priority: "High Priority",

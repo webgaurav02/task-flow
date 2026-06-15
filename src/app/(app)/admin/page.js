@@ -76,16 +76,7 @@ export default function AdminPage() {
               </div>
             ) : (
               <>
-                <Toolbar
-                  status={status}
-                  onStatus={setStatus}
-                  sort={sort}
-                  onSort={setSort}
-                  onClear={() => {
-                    setSearchInput("");
-                    setStatus("all");
-                  }}
-                />
+                <Toolbar status={status} onStatus={setStatus} sort={sort} onSort={setSort} />
                 <div style={{ opacity: isFetching && !isLoading ? 0.6 : 1, transition: "opacity .15s" }}>
                   <TaskTable
                     rows={tasks}
@@ -93,6 +84,12 @@ export default function AdminPage() {
                     error={isError ? error?.message : null}
                     sort={sort}
                     onSort={setSort}
+                    currentUserId={user?.id}
+                    hasFilters={Boolean(search || status !== "all")}
+                    onClearFilters={() => {
+                      setSearchInput("");
+                      setStatus("all");
+                    }}
                     readOnly
                   />
                 </div>

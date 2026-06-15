@@ -10,7 +10,7 @@ function formatSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export default function Attachments({ taskId }) {
+export default function Attachments({ taskId, readOnly = false }) {
   const { data: items = [], isLoading } = useAttachments(taskId, Boolean(taskId));
   const upload = useUploadAttachment(taskId);
   const remove = useDeleteAttachment(taskId);
@@ -46,37 +46,43 @@ export default function Attachments({ taskId }) {
                 {a.filename}
               </a>
               <span className="attach-size">{formatSize(a.size)}</span>
-              <button
-                type="button"
-                className="attach-del"
-                aria-label={`Remove ${a.filename}`}
-                onClick={() => remove.mutate(a.id)}
-              >
-                <Ic.x />
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="attach-del"
+                  aria-label={`Remove ${a.filename}`}
+                  onClick={() => remove.mutate(a.id)}
+                >
+                  <Ic.x />
+                </button>
+              )}
             </div>
           ))
         )}
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        hidden
-        onChange={onPick}
-        accept="image/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx"
-      />
-      <div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => inputRef.current?.click()}
-          disabled={upload.isPending}
-        >
-          <Ic.upload className="ic" />
-          {upload.isPending ? "Uploading…" : "Add file"}
-        </button>
-      </div>
-      {error && <span className="field-err">{error}</span>}
+      {!readOnly && (
+        <>
+          <input
+            ref={inputRef}
+            type="file"
+            hidden
+            onChange={onPick}
+            accept="image/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx"
+          />
+          <div>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => inputRef.current?.click()}
+              disabled={upload.isPending}
+            >
+              <Ic.upload className="ic" />
+              {upload.isPending ? "Uploading…" : "Add file"}
+            </button>
+          </div>
+          {error && <span className="field-err">{error}</span>}
+        </>
+      )}
     </div>
   );
 }

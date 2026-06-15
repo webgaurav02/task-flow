@@ -3,25 +3,17 @@
 import Link from "next/link";
 import { Ic } from "./icons";
 import { Avatar } from "./primitives";
+import { catClass } from "@/lib/colors";
 import { useProjects } from "@/hooks/useTasks";
 
 const NAV = [
-  { id: "all", label: "All Tasks", icon: "layers", key: "all" },
+  { id: "all", label: "My Tasks", icon: "layers", key: "all" },
+  { id: "assigned", label: "Assigned to me", icon: "user", key: "assigned" },
   { id: "today", label: "Today", icon: "today", key: "today" },
   { id: "upcoming", label: "Upcoming", icon: "upcoming", key: "upcoming" },
   { id: "priority", label: "High Priority", icon: "flag", key: "high" },
   { id: "completed", label: "Completed", icon: "done", key: "done" },
 ];
-
-function initialsOf(name) {
-  if (!name) return "?";
-  return name
-    .split(" ")
-    .map((s) => s[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 export default function Sidebar({
   view,
@@ -83,7 +75,7 @@ export default function Sidebar({
               className={`nav-item ${!onAdmin && projectId === p.id ? "active" : ""}`}
               onClick={() => onProject?.(p.id)}
             >
-              <span className={`proj-dot ${p.dot}`} />
+              <span className={`proj-dot ${p.dot} ${catClass(p.name)}`} />
               <span>{p.name}</span>
             </button>
           ))}
@@ -92,7 +84,7 @@ export default function Sidebar({
 
       <div className="side-foot">
         <div className="user-chip">
-          <Avatar member={{ initials: initialsOf(user?.name) }} size={30} />
+          <Avatar name={user?.name} id={user?.id} size={30} />
           <span className="user-meta">
             <b>{user?.name || "—"}</b>
             <small>{user?.role === "ADMIN" ? "Admin" : "Member"}</small>
