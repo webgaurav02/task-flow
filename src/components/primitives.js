@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { Ic } from "./icons";
 import { STATUS_META, PRIORITY_META } from "@/lib/labels";
 import { dueMeta } from "@/lib/format";
+import { catClass, initialsOf } from "@/lib/colors";
 
-export function Avatar({ member, size = 26 }) {
-  const initials = member?.initials || "?";
+export function Avatar({ name, id, me = false, size = 26 }) {
   return (
-    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }}>
-      {initials}
+    <span
+      className={`avatar ${catClass(id || name)} ${me ? "me" : ""}`}
+      style={{ width: size, height: size, fontSize: size * 0.4 }}
+      title={name}
+    >
+      {initialsOf(name)}
     </span>
   );
 }
@@ -45,6 +49,26 @@ export function StatusPill({ status }) {
   );
 }
 
+export function Tag({ name }) {
+  if (!name) return null;
+  return (
+    <span className={`t-tag ${catClass(name)}`}>
+      <i className="tdot" />
+      {name}
+    </span>
+  );
+}
+
+export function ProjectChip({ project }) {
+  if (!project) return null;
+  return (
+    <span className={`t-proj ${catClass(project.name)}`}>
+      <span className="pdot" />
+      {project.name}
+    </span>
+  );
+}
+
 export function Checkbox({ on, onClick }) {
   return (
     <button
@@ -63,9 +87,10 @@ export function DueDate({ value }) {
   const m = dueMeta(value);
   if (!m) return <span className="due" style={{ color: "var(--ink-4)" }}>—</span>;
   return (
-    <span className={`due ${m.cls}`}>
+    <span className={`due ${m.cls}`} title={new Date(value).toLocaleDateString()}>
       <Ic.calendar className="ic" />
       <span>{m.label}</span>
+      {m.days < 0 && <span className="late">{Math.abs(m.days)}d late</span>}
     </span>
   );
 }
@@ -114,7 +139,7 @@ export function Dropdown({ label, value, options, onChange, align, width }) {
                   setOpen(false);
                 }}
               >
-                {o.dot !== undefined && <span className={`proj-dot ${o.dot}`} />}
+                {o.dot !== undefined && <span className={`proj-dot ${o.dot} ${o.catSeed ? catClass(o.catSeed) : ""}`} />}
                 <span>{o.label}</span>
                 <Ic.check className="check" />
               </button>
