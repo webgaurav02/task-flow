@@ -12,11 +12,13 @@ export async function GET(request, { params }) {
   const { id, attachmentId } = await params;
   const att = await prisma.attachment.findUnique({
     where: { id: attachmentId },
-    include: { task: { select: { userId: true } } },
+    include: { task: { select: { userId: true, assigneeId: true } } },
   });
 
   if (!att || att.taskId !== id) return fail("Not found", 404);
-  if (att.task.userId !== user.id && user.role !== "ADMIN") return fail("Not found", 404);
+  if (att.task.userId !== user.id && att.task.assigneeId !== user.id && user.role !== "ADMIN") {
+    return fail("Not found", 404);
+  }
 
   return Response.redirect(publicUrl(att.key), 302);
 }

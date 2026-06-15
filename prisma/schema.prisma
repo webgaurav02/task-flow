@@ -26,28 +26,21 @@ enum Priority {
 }
 
 model User {
-  id         String        @id @default(uuid())
-  email      String        @unique
-  password   String
-  name       String
-  role       Role          @default(USER)
-  tasks      Task[]
-  activities ActivityLog[]
-  createdAt  DateTime      @default(now())
+  id            String        @id @default(uuid())
+  email         String        @unique
+  password      String
+  name          String
+  role          Role          @default(USER)
+  tasks         Task[]        @relation("OwnedTasks")
+  assignedTasks Task[]        @relation("AssignedTasks")
+  activities    ActivityLog[]
+  createdAt     DateTime      @default(now())
 }
 
 model Project {
   id        String   @id @default(uuid())
   name      String
   dot       String   @default("filled")
-  tasks     Task[]
-  createdAt DateTime @default(now())
-}
-
-model Member {
-  id        String   @id @default(uuid())
-  name      String
-  initials  String
   tasks     Task[]
   createdAt DateTime @default(now())
 }
@@ -63,9 +56,9 @@ model Task {
   projectId   String?
   project     Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
   assigneeId  String?
-  assignee    Member?       @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  assignee    User?         @relation("AssignedTasks", fields: [assigneeId], references: [id], onDelete: SetNull)
   userId      String
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User          @relation("OwnedTasks", fields: [userId], references: [id], onDelete: Cascade)
   activities  ActivityLog[]
   attachments Attachment[]
   createdAt   DateTime      @default(now())

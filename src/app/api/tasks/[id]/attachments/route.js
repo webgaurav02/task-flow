@@ -42,8 +42,11 @@ export async function GET(request, { params }) {
   if (!user) return fail("Unauthorized", 401);
 
   const { id } = await params;
-  const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
-  if (!task || (task.userId !== user.id && user.role !== "ADMIN")) {
+  const task = await prisma.task.findUnique({
+    where: { id },
+    select: { userId: true, assigneeId: true },
+  });
+  if (!task || (task.userId !== user.id && task.assigneeId !== user.id && user.role !== "ADMIN")) {
     return fail("Task not found", 404);
   }
 

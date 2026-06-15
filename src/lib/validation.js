@@ -40,7 +40,7 @@ const optionalTag = z
 
 export const createTaskSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(150),
-  description: z.string().trim().max(2000).optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
   status: z.enum(STATUSES).optional(),
   priority: z.enum(PRIORITIES).optional(),
   dueDate,

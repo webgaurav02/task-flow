@@ -11,7 +11,8 @@ export async function GET(request) {
 
   const { searchParams } = new URL(request.url);
   const { where, orderBy, page, limit, skip } = parseTaskListQuery(searchParams);
-  where.userId = user.id;
+  if (searchParams.get("view") === "assigned") where.assigneeId = user.id;
+  else where.userId = user.id;
 
   const [total, tasks] = await Promise.all([
     prisma.task.count({ where }),

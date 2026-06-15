@@ -13,7 +13,7 @@ export async function GET(request, { params }) {
   const { id } = await params;
   const task = await prisma.task.findUnique({ where: { id }, include: TASK_INCLUDE });
 
-  if (!task || (task.userId !== user.id && user.role !== "ADMIN")) {
+  if (!task || (task.userId !== user.id && task.assigneeId !== user.id && user.role !== "ADMIN")) {
     return fail("Task not found", 404);
   }
 
@@ -39,7 +39,7 @@ export async function PATCH(request, { params }) {
   }
 
   const existing = await prisma.task.findUnique({ where: { id } });
-  if (!existing || existing.userId !== user.id) {
+  if (!existing || (existing.userId !== user.id && existing.assigneeId !== user.id)) {
     return fail("Task not found", 404);
   }
 
@@ -53,6 +53,14 @@ export async function PATCH(request, { params }) {
   if (data.tag !== undefined) updateData.tag = data.tag || null;
   if (data.projectId !== undefined) updateData.projectId = data.projectId || null;
   if (data.assigneeId !== undefined) updateData.assigneeId = data.assigneeId || null;
+
+  const isOwner = existing.userId === user.id;
+  if (!isOwner) {
+    const assigneeWritable = ["status", "description", "tag"];
+    for (const key of Object.keys(updateData)) {
+      if (!assigneeWritable.includes(key)) delete updateData[key];
+    }
+  }
 
   if (Object.keys(updateData).length === 0) {
     return fail("No valid fields to update", 400);

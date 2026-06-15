@@ -2,7 +2,8 @@ import { STATUSES } from "./validation";
 
 export const TASK_INCLUDE = {
   project: { select: { id: true, name: true, dot: true } },
-  assignee: { select: { id: true, name: true, initials: true } },
+  assignee: { select: { id: true, name: true } },
+  user: { select: { id: true, name: true } },
 };
 
 const SORT_FIELDS = ["dueDate", "priority", "title", "status", "createdAt"];

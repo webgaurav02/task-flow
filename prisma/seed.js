@@ -11,7 +11,7 @@ const PROJECTS = [
   { code: "res", name: "Research", dot: "filled" },
 ];
 
-const MEMBER_CODES = ["am", "kr", "jt", "sl", "np", "dv"];
+const PEOPLE_CODES = ["am", "kr", "jt", "sl", "np", "dv"];
 
 const FALLBACK_PEOPLE = [
   { name: "Aarav Sharma", email: "aarav.sharma@taskflow.in" },
@@ -58,11 +58,6 @@ function cap(s) {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
-function initialsOf(name) {
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] || "") + (parts[parts.length - 1]?.[0] || "")).toUpperCase();
-}
-
 async function fetchIndianPeople(count) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
@@ -73,16 +68,16 @@ async function fetchIndianPeople(count) {
     );
     if (!res.ok) throw new Error(`status ${res.status}`);
     const json = await res.json();
-    const people = (json.results || []).map((r) => {
-      const name = `${cap(r.name.first)} ${cap(r.name.last)}`;
-      return { name, email: String(r.email).toLowerCase(), initials: initialsOf(name) };
-    });
+    const people = (json.results || []).map((r) => ({
+      name: `${cap(r.name.first)} ${cap(r.name.last)}`,
+      email: String(r.email).toLowerCase(),
+    }));
     if (people.length < count) throw new Error("not enough results");
     console.log(`Fetched ${people.length} real users from randomuser.me (nat=in)`);
     return people;
   } catch (err) {
     console.log(`randomuser.me fetch failed (${err.message}); using fallback Indian names`);
-    return FALLBACK_PEOPLE.map((p) => ({ ...p, initials: initialsOf(p.name) }));
+    return FALLBACK_PEOPLE;
   } finally {
     clearTimeout(timer);
   }
@@ -100,37 +95,24 @@ async function main() {
   const projByName = Object.fromEntries(projects.map((p) => [p.name, p.id]));
   const projId = Object.fromEntries(PROJECTS.map((p) => [p.code, projByName[p.name]]));
 
-  await prisma.member.deleteMany();
-  await prisma.member.createMany({
-    data: people.map((p) => ({ name: p.name, initials: p.initials })),
-  });
-  const members = await prisma.member.findMany();
-  const memByName = Object.fromEntries(members.map((m) => [m.name, m.id]));
-  const memId = Object.fromEntries(MEMBER_CODES.map((code, i) => [code, memByName[people[i].name]]));
+  const accounts = people.map((p, i) => ({
+    email: i === 0 ? "user@taskflow.dev" : i === 5 ? "admin@taskflow.dev" : p.email,
+    name: p.name,
+    role: i === 5 ? "ADMIN" : "USER",
+  }));
 
-  const adminPerson = people[5];
-  const primaryPerson = people[0];
-  const extraPeople = [people[1], people[2], people[3]];
-
-  const admin = await prisma.user.upsert({
-    where: { email: "admin@taskflow.dev" },
-    update: { name: adminPerson.name, role: "ADMIN" },
-    create: { name: adminPerson.name, email: "admin@taskflow.dev", password, role: "ADMIN" },
-  });
-  const primary = await prisma.user.upsert({
-    where: { email: "user@taskflow.dev" },
-    update: { name: primaryPerson.name, role: "USER" },
-    create: { name: primaryPerson.name, email: "user@taskflow.dev", password, role: "USER" },
-  });
-  const extras = [];
-  for (const person of extraPeople) {
-    const created = await prisma.user.upsert({
-      where: { email: person.email },
-      update: { name: person.name },
-      create: { name: person.name, email: person.email, password, role: "USER" },
+  const users = [];
+  for (const a of accounts) {
+    const u = await prisma.user.upsert({
+      where: { email: a.email },
+      update: { name: a.name, role: a.role },
+      create: { email: a.email, name: a.name, role: a.role, password },
     });
-    extras.push(created);
+    users.push(u);
   }
+  const userIdByCode = Object.fromEntries(PEOPLE_CODES.map((code, i) => [code, users[i].id]));
+  const primary = users[0];
+  const admin = users[5];
 
   const toTask = (ownerId) => ([title, proj, priority, status, due, who, tag]) => ({
     title,
@@ -139,25 +121,24 @@ async function main() {
     dueDate: new Date(due),
     tag,
     projectId: projId[proj],
-    assigneeId: memId[who],
+    assigneeId: userIdByCode[who],
     userId: ownerId,
   });
 
-  const seededUserIds = [primary.id, admin.id, ...extras.map((e) => e.id)];
+  const seededUserIds = users.map((u) => u.id);
   await prisma.task.deleteMany({ where: { userId: { in: seededUserIds } } });
 
   await prisma.task.createMany({ data: RAW.map(toTask(primary.id)) });
   await prisma.task.createMany({ data: RAW.slice(0, 5).map(toTask(admin.id)) });
-  await prisma.task.createMany({ data: RAW.slice(5, 11).map(toTask(extras[0].id)) });
-  await prisma.task.createMany({ data: RAW.slice(11, 16).map(toTask(extras[1].id)) });
-  await prisma.task.createMany({ data: RAW.slice(16, 21).map(toTask(extras[2].id)) });
+  await prisma.task.createMany({ data: RAW.slice(5, 11).map(toTask(users[1].id)) });
+  await prisma.task.createMany({ data: RAW.slice(11, 16).map(toTask(users[2].id)) });
+  await prisma.task.createMany({ data: RAW.slice(16, 21).map(toTask(users[3].id)) });
 
   console.log("Seed complete.");
-  console.log(`  Team members: ${people.map((p) => p.name).join(", ")}`);
   console.log("  Logins (password: password123):");
-  console.log(`    admin@taskflow.dev   admin   ${adminPerson.name}`);
-  console.log(`    user@taskflow.dev    user    ${primaryPerson.name}`);
-  extras.forEach((e, i) => console.log(`    ${e.email}    user    ${extraPeople[i].name}`));
+  console.log(`    admin@taskflow.dev   admin   ${admin.name}`);
+  console.log(`    user@taskflow.dev    user    ${primary.name}`);
+  users.slice(1, 4).forEach((u) => console.log(`    ${u.email}    user    ${u.name}`));
 }
 
 main()

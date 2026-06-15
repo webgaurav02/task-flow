@@ -13,11 +13,13 @@ export async function GET(request) {
   const userId = user.id;
   const { start, tomorrow } = dayBounds();
 
-  const baseWhere = { userId, AND: [viewWhere(view)] };
+  const scope = view === "assigned" ? { assigneeId: userId } : { userId };
+  const baseWhere = { ...scope, AND: [viewWhere(view)] };
   if (projectId) baseWhere.AND.push({ projectId });
 
-  const [all, today, upcoming, high, done, byStatus] = await Promise.all([
+  const [all, assigned, today, upcoming, high, done, byStatus] = await Promise.all([
     prisma.task.count({ where: { userId } }),
+    prisma.task.count({ where: { assigneeId: userId } }),
     prisma.task.count({
       where: { userId, dueDate: { gte: start, lt: tomorrow }, status: { not: "DONE" } },
     }),
@@ -35,5 +37,5 @@ export async function GET(request) {
     tabs.all += row._count._all;
   }
 
-  return ok({ sidebar: { all, today, upcoming, high, done }, tabs });
+  return ok({ sidebar: { all, assigned, today, upcoming, high, done }, tabs });
 }

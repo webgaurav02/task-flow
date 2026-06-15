@@ -6,6 +6,9 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return fail("Unauthorized", 401);
 
-  const members = await prisma.member.findMany({ orderBy: { name: "asc" } });
-  return ok({ data: members });
+  const users = await prisma.user.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+  return ok({ data: users });
 }
